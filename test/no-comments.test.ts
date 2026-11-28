@@ -47,6 +47,15 @@ tester.run("uinaf/no-comments tool directives", noCommentsRule, {
     "await import(/* webpackIgnore: true */ url);",
     'await import(/* webpackChunkName: "a", webpackPrefetch: true */ "./a");',
     "await import(/* turbopackIgnore: true */ url);",
+    "// biome-ignore lint/suspicious/noExplicitAny: untyped payload\nlet a: any;",
+    "/** biome-ignore-all lint/style/useNamingConvention: generated */\nexport {};",
+    "// biome-ignore-start format: matrix\nconst m = [1,0, 0,1];\n// biome-ignore-end format: matrix",
+    "// oxfmt-ignore\nconst matrix = [1,0, 0,1];",
+    "// dprint-ignore\nconst matrix = [1,0, 0,1];",
+    "// dprint-ignore-file\nexport {};",
+    "/* global window, document */\nwindow.x = 1;",
+    "/* globals jQuery: readonly */\njQuery();",
+    "/* eslint-env node, browser */\nf();",
   ],
   invalid: [
     { code: "// eslint disables are fine here\nf();", output: "f();", errors: [comment] },
@@ -64,6 +73,9 @@ tester.run("uinaf/no-comments tool directives", noCommentsRule, {
     { code: "// gitleaks:allowed later\nf();", output: "f();", errors: [comment] },
     { code: "// @jsxish notes\nf();", output: "f();", errors: [comment] },
     { code: "// webpack: bundles this\nf();", output: "f();", errors: [comment] },
+    { code: "// biome-ignored for now\nf();", output: "f();", errors: [comment] },
+    { code: "// oxfmt-ignored lines\nf();", output: "f();", errors: [comment] },
+    { code: "// global state lives here\nf();", output: "f();", errors: [comment] },
     {
       code: "/**\n * Prose first.\n * @vitest-environment node\n */\nf();",
       output: "f();",
@@ -78,6 +90,7 @@ tester.run("uinaf/no-comments license headers", noCommentsRule, {
     "/**\n * @license MIT\n */\nimport x from 'x';",
     "// SPDX-License-Identifier: MIT\n// SPDX-FileCopyrightText: uinaf\nexport {};",
     "#!/usr/bin/env node\n/*! (c) uinaf */\nconsole.log(1);",
+    "/* @preserve (c) uinaf */\nconsole.log(1);",
   ],
   invalid: [
     {
@@ -281,26 +294,34 @@ tester.run("uinaf/no-comments SAFETY justifications", noCommentsRule, {
       code: "// INVARIANT: Checked above.\nconst id = value as UserId;",
       options: [{ safetyMarkers: ["INVARIANT"] }],
     },
+    "// SAFETY: Callers hold the lock.\nqueue.push(job);",
+    "const id = value; // SAFETY: The router only matches numeric ids.",
+    "/*\n * SAFETY: The worker owns this map.\n */\ncache.clear();",
+    "// SAFETY: Callers hold the lock,\n// so no other writer runs.\nqueue.push(job);",
+    {
+      code: "// INVARIANT: One writer at a time.\nqueue.push(job);",
+      options: [{ safetyMarkers: ["INVARIANT"] }],
+    },
   ],
   invalid: [
     {
-      code: "// SAFETY: Nothing is asserted.\nconst id = value;",
+      code: "// See SAFETY: elsewhere.\nconst id = value;",
       output: "const id = value;",
       errors: [comment],
     },
     {
-      code: "const id = value as UserId; // SAFETY: Too late.",
-      output: "const id = value as UserId;",
+      code: "// SAFETY: Callers hold the lock.\n\n// Push the job.\nqueue.push(job);",
+      output: "// SAFETY: Callers hold the lock.\n\nqueue.push(job);",
+      errors: [{ ...comment, line: 3 }],
+    },
+    {
+      code: "// SAFETY first\nconst id = value;",
+      output: "const id = value;",
       errors: [comment],
     },
     {
       code: "// SAFETY:\nconst id = value as UserId;",
       output: "const id = value as UserId;",
-      errors: [comment],
-    },
-    {
-      code: "// SAFETY: Const needs none.\nconst a = [1] as const;",
-      output: "const a = [1] as const;",
       errors: [comment],
     },
     {

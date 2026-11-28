@@ -19,6 +19,7 @@ interface Edit {
 interface Matchers {
   allow: ReadonlyArray<RegExp>;
   safety: RegExp;
+  standaloneSafety: RegExp;
 }
 
 const DEFAULT_SAFETY_MARKERS = ["SAFETY"] as const;
@@ -27,7 +28,8 @@ const directivePatterns = [
   /^(?:eslint|oxlint)-(?:disable|enable)(?:-next-line|-line)?(?:\s|$)/u,
   /^@ts-(?:expect-error|ignore|nocheck|check)(?![\w-])/u,
   /^\/\s*<(?:reference|amd-module|amd-dependency)\s/u,
-  /^prettier-ignore(?:\s|$)/u,
+  /^(?:prettier-ignore|oxfmt-ignore|dprint-ignore(?:-file)?)(?:\s|$)/u,
+  /^biome-ignore(?:-all|-start|-end)?(?:\s|$)/u,
   /^(?:istanbul|c8|v8)\s+ignore(?:\s|$)/u,
   /^node:coverage\s+(?:ignore|disable|enable)(?:\s|$)/u,
   /^[#@]__(?:PURE|NO_SIDE_EFFECTS)__$/u,
@@ -40,7 +42,10 @@ const directivePatterns = [
   /^pragma:\s*allowlist\s+(?:nextline\s+)?secret(?:\s|$)/u,
 ];
 
-const licensePattern = /@license(?![\w-])|SPDX-(?:License-Identifier|FileCopyrightText):/u;
+const blockDirectivePatterns = [/^(?:globals?|eslint-env)\s+\S/u];
+
+const licensePattern =
+  /@(?:license|preserve)(?![\w-])|SPDX-(?:License-Identifier|FileCopyrightText):/u;
 
 const declarationKinds = new Set([
   "ClassDeclaration",
@@ -77,12 +82,10 @@ function stringList(configured: unknown): Array<string> {
   );
 }
 
-function safetyPattern(markers: ReadonlyArray<string>): RegExp {
-  const alternation = markers
+function markerAlternation(markers: ReadonlyArray<string>): string {
+  return markers
     .map((marker) => marker.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`))
     .join("|");
-
-  return new RegExp(String.raw`(?:^|[^\p{L}\p{N}_])(?:${alternation})\s*:\s*\S`, "u");
 }
 
 function buildMatchers(option: unknown): Matchers {
@@ -90,9 +93,12 @@ function buildMatchers(option: unknown): Matchers {
   const allow = isObject && "allow" in option ? stringList(option.allow) : [];
   const markers = isObject && "safetyMarkers" in option ? stringList(option.safetyMarkers) : [];
 
+  const alternation = markerAlternation(markers.length > 0 ? markers : DEFAULT_SAFETY_MARKERS);
+
   return {
     allow: allow.map((source) => new RegExp(source, "u")),
-    safety: safetyPattern(markers.length > 0 ? markers : DEFAULT_SAFETY_MARKERS),
+    safety: new RegExp(String.raw`(?:^|[^\p{L}\p{N}_])(?:${alternation})\s*:\s*\S`, "u"),
+    standaloneSafety: new RegExp(String.raw`^(?:${alternation})\s*:\s*\S`, "u"),
   };
 }
 
@@ -400,6 +406,34 @@ function safetyCommentsFor(
   }
 }
 
+function standaloneSafetyComments(
+  text: string,
+  comments: ReadonlyArray<Comment>,
+  pattern: RegExp,
+): Set<number> {
+  const kept = new Set<number>();
+  let previous: Comment | undefined;
+
+  for (const comment of comments) {
+    const continues =
+      previous !== undefined &&
+      kept.has(previous.start) &&
+      previous.type === "Line" &&
+      comment.type === "Line" &&
+      /^[^\S\n\r\u2028\u2029]*(?:\r\n|[\n\r\u2028\u2029])[^\S\n\r\u2028\u2029]*$/u.test(
+        text.slice(previous.end, comment.start),
+      );
+
+    if (continues || pattern.test(commentText(comment))) {
+      kept.add(comment.start);
+    }
+
+    previous = comment;
+  }
+
+  return kept;
+}
+
 const lineBreakPattern = /[\n\r\u2028\u2029]/u;
 const blankPattern = /^\s*$/u;
 const isLineBreak = (char: string | undefined) => char !== undefined && lineBreakPattern.test(char);
@@ -623,14 +657,14 @@ function planEdits(
   return edits;
 }
 
-/** Ban code comments except tool directives, license headers, JSDoc on exported API, and SAFETY justifications. */
+/** Ban code comments except tool directives, license headers, JSDoc on exported API, and SAFETY comments. */
 export const noCommentsRule = defineRule({
   meta: {
     type: "suggestion",
     fixable: "code",
     docs: {
       description:
-        "Disallow comments other than tool directives, license headers, JSDoc on exported API, and SAFETY justifications for type assertions.",
+        "Disallow comments other than tool directives, license headers, JSDoc on exported API, and SAFETY comments.",
     },
     messages: {
       comment:
@@ -759,6 +793,14 @@ export const noCommentsRule = defineRule({
         const headerEnd = program.body[0]?.start ?? program.end;
         const comments = sourceCode.getAllComments();
 
+        for (const start of standaloneSafetyComments(
+          sourceCode.text,
+          comments,
+          matchers.standaloneSafety,
+        )) {
+          allowed.add(start);
+        }
+
         const reported = comments.filter((comment) => {
           if (comment.type === "Shebang" || allowed.has(comment.start)) {
             return false;
@@ -771,6 +813,13 @@ export const noCommentsRule = defineRule({
           const text = commentText(comment);
 
           if (directivePatterns.some((pattern) => pattern.test(text))) {
+            return false;
+          }
+
+          if (
+            comment.type === "Block" &&
+            blockDirectivePatterns.some((pattern) => pattern.test(text))
+          ) {
             return false;
           }
 
