@@ -31,6 +31,7 @@ export class Store {
   }
 }
 
+// SAFETY: Only load() writes this cache, once per id.
 const cache = /* @__PURE__ */ new Map<UserId, UserId>();
 
 /* c8 ignore next */

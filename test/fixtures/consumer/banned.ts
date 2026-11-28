@@ -9,7 +9,7 @@ function parse(raw: string): string {
 
 export async function load(path: string): Promise<string> {
   const raw = await readFile(path, "utf8"); /* read once */
-  // SAFETY: there is no assertion here.
+  // Safety: lowercase is not the marker.
   return parse(raw);
 }
 
