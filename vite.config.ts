@@ -72,12 +72,8 @@ export default defineConfig({
     extends: [uinaf],
     env,
     ignorePatterns: [...ignorePatterns, "dist/**", "test/fixtures/**"],
-    jsPlugins: [
-      { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
-      { name: "uinaf-self", specifier: "./src/index.ts" },
-    ],
+    jsPlugins: [{ name: "uinaf-self", specifier: "./src/index.ts" }],
     rules: {
-      "vite-plus/prefer-vite-plus-imports": "error",
       "uinaf/no-comments": "off",
       "uinaf-self/no-comments": "error",
     },
