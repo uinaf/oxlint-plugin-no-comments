@@ -5,3 +5,4 @@ dist/
 .vite/
 .vitest/
 .DS_Store
+.claude/worktrees/
