@@ -562,14 +562,18 @@ function removal(text: string, start: number, end: number, jsx: boolean): Edit {
   return { start: from, end, text: separator };
 }
 
-function commentRuns(text: string, reported: ReadonlyArray<Comment>): Array<Array<Comment>> {
-  const runs: Array<Array<Comment>> = [];
+function commentRuns(
+  text: string,
+  reported: ReadonlyArray<Comment>,
+): Array<[Comment, ...Array<Comment>]> {
+  const runs: Array<[Comment, ...Array<Comment>]> = [];
 
   for (const comment of reported) {
     const run = runs.at(-1);
-    const previous = run?.at(-1);
 
-    if (run !== undefined && previous !== undefined) {
+    if (run !== undefined) {
+      const previous = run.at(-1) ?? run[0];
+
       if (blankPattern.test(text.slice(previous.end, comment.start))) {
         run.push(comment);
         continue;
@@ -611,12 +615,8 @@ function planEdits(
   index = 0;
 
   for (const run of commentRuns(text, reported)) {
-    const first = run[0];
-    const last = run.at(-1);
-
-    if (first === undefined || last === undefined) {
-      continue;
-    }
+    const [first] = run;
+    const last = run.at(-1) ?? first;
 
     let candidate = sorted[index];
 
