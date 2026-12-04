@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { expect, test } from "vite-plus/test";
@@ -39,4 +40,12 @@ test("oxlint loads the published entry through jsPlugins and reports only banned
   ]);
 
   expect(found).toEqual(banned);
+});
+
+test("package.json declares no runtime dependencies", () => {
+  const pkg: { dependencies?: Record<string, string> } = JSON.parse(
+    readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+  );
+
+  expect(Object.keys(pkg.dependencies ?? {})).toStrictEqual([]);
 });
