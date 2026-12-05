@@ -36,10 +36,10 @@
     "prepublishOnly": "pnpm run verify:full"
   },
   "devDependencies": {
-    "@oxlint/plugins": "1.94.0",
+    "@oxlint/plugins": "1.96.0",
     "@types/node": "^26.6.6",
     "@uinaf/oxlint-config": "1.0.5",
-    "oxlint": "1.94.0",
+    "oxlint": "1.96.0",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },
