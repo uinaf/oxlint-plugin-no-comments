@@ -67,3 +67,13 @@ between two runs of JSX text.
   against the comment text with leading `*` and spaces removed.
 - `safetyMarkers`: markers that start a kept SAFETY comment. Keep equal to
   anti-slop's `markers` option.
+
+## Docs
+
+- [Rule options](#options)
+- [Shared Oxlint configuration](https://github.com/uinaf/oxlint-config)
+- [Report a security issue](https://github.com/uinaf/.github/blob/main/SECURITY.md)
+
+## License
+
+[MIT](./LICENSE)
