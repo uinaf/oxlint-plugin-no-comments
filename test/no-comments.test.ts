@@ -194,11 +194,6 @@ tester.run("uinaf/no-comments JSDoc on exported API", noCommentsRule, {
       errors: [comment],
     },
     {
-      code: "export namespace Api { /** Hidden. */ interface Internal { /** Hidden. */ secret: string } }",
-      output: "export namespace Api { interface Internal { secret: string } }",
-      errors: [comment, comment],
-    },
-    {
       code: "/** Internal. */\nclass Client {}\nexport = other;",
       output: "class Client {}\nexport = other;",
       errors: [comment],
@@ -267,11 +262,6 @@ tester.run("uinaf/no-comments JSDoc on exported API", noCommentsRule, {
       code: "/** Hidden. */\ninterface Options {}\nexport {};",
       output: "interface Options {}\nexport {};",
       filename: "api.d.ts",
-      errors: [comment],
-    },
-    {
-      code: "export declare namespace Api { /** Hidden. */ interface Options {} export {}; }",
-      output: "export declare namespace Api { interface Options {} export {}; }",
       errors: [comment],
     },
     {

@@ -1,8 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { expect, test } from "vite-plus/test";
+import { expect, onTestFinished, test } from "vite-plus/test";
 
 interface Diagnostic {
   code: string;
@@ -13,10 +15,10 @@ interface Diagnostic {
 const root = fileURLToPath(new URL("..", import.meta.url));
 const oxlint = fileURLToPath(new URL("../node_modules/.bin/oxlint", import.meta.url));
 
-function lint(): Array<Diagnostic> {
+function lint(target = "test/fixtures/consumer"): Array<Diagnostic> {
   const result = spawnSync(
     oxlint,
-    ["-c", "test/fixtures/consumer/.oxlintrc.json", "-f", "json", "test/fixtures/consumer"],
+    ["-c", "test/fixtures/consumer/.oxlintrc.json", "-f", "json", target],
     { cwd: root, encoding: "utf8" },
   );
 
@@ -48,4 +50,31 @@ test("package.json declares no runtime dependencies", () => {
   );
 
   expect(Object.keys(pkg.dependencies ?? {})).toStrictEqual([]);
+});
+
+test.each([
+  {
+    code: "export namespace Api { /** Hidden. */ interface Internal { /** Hidden. */ secret: string } }",
+    output: "export namespace Api { interface Internal { secret: string } }",
+    count: 2,
+  },
+  {
+    code: "export declare namespace Api { /** Hidden. */ interface Options {} export {}; }",
+    output: "export declare namespace Api { interface Options {} export {}; }",
+    count: 1,
+  },
+])("private namespace declarations: $code", ({ code, output, count }) => {
+  const dir = mkdtempSync(join(tmpdir(), "namespace-"));
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "api.ts");
+  writeFileSync(file, code);
+  expect(lint(file).map((d) => d.code)).toEqual(Array(count).fill("uinaf(no-comments)"));
+
+  const fixed = spawnSync(oxlint, ["-c", "test/fixtures/consumer/.oxlintrc.json", "--fix", file], {
+    cwd: root,
+    encoding: "utf8",
+  });
+
+  expect(fixed.status, fixed.stderr).toBe(0);
+  expect(readFileSync(file, "utf8")).toBe(output);
 });
