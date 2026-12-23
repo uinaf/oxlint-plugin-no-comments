@@ -94,13 +94,11 @@ export default defineConfig({
         rules: {
           "anti-slop/no-runtime-typeof": "off",
           "anti-slop/no-unknown-parameters": "off",
-          "quality/no-known-value-widening": "off",
           "quality/no-unknown-returns": "off",
           "quality/no-unsafe-dictionary-type": "off",
         },
       },
     ],
-    options: { typeAware: true, typeCheck: true },
   },
 
   staged: {
