@@ -33,7 +33,7 @@
   "scripts": {
     "verify": "vp run ready",
     "verify:full": "vp run --no-cache ready",
-    "prepublishOnly": "pnpm run verify:full"
+    "prepublishOnly": "vp pack"
   },
   "devDependencies": {
     "@oxlint/plugins": "1.98.0",
