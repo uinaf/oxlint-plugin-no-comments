@@ -20,16 +20,6 @@ jobs:
   release:
     needs: [verify]
     permissions:
-      contents: read
+      contents: write
       id-token: write
-    uses: uinaf/.github/.github/workflows/release-npm.yml@b1d7cc97216b9a82a340a63c0d33792ccd8108db # v4.5.0
-    with:
-      extra-plugins: |
-        @semantic-release/commit-analyzer@13.0.1
-        @semantic-release/release-notes-generator@14.1.1
-        @semantic-release/npm@13.1.5
-        @semantic-release/exec@7.1.0
-        @semantic-release/github@12.0.8
-        conventional-changelog-conventionalcommits@9.3.1
-    secrets:
-      UINAF_CI_APP_PRIVATE_KEY: ${{ secrets.UINAF_CI_APP_PRIVATE_KEY }}
+    uses: uinaf/.github/.github/workflows/publish-npm.yml@ccaee61801d221d986b444e560c872f435d8fe83 # v4.7.1
