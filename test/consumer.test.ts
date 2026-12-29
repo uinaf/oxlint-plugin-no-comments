@@ -44,6 +44,12 @@ test("oxlint loads the published entry through jsPlugins and reports only banned
   expect(found).toEqual(banned);
 });
 
+test("the bundle includes the license for the Oxlint compatibility layer", () => {
+  expect(readFileSync(join(root, "dist/licenses/oxlint-plugins/LICENSE"), "utf8")).toBe(
+    readFileSync(join(root, "node_modules/@oxlint/plugins/LICENSE"), "utf8"),
+  );
+});
+
 test("package.json declares no runtime dependencies", () => {
   const pkg: { dependencies?: Record<string, string> } = JSON.parse(
     readFileSync(new URL("../package.json", import.meta.url), "utf8"),

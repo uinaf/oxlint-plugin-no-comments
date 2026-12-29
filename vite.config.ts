@@ -62,6 +62,7 @@ export default defineConfig({
     dts: false,
     sourcemap: false,
     deps: { onlyBundle: ["@oxlint/plugins"] },
+    copy: [{ from: "node_modules/@oxlint/plugins/LICENSE", to: "dist/licenses/oxlint-plugins" }],
   },
 
   fmt: {
