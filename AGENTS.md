@@ -6,8 +6,8 @@ published to npm and loaded by consumers through `jsPlugins`. The
 
 ## Invariants
 
-- The allowed comments match the comment rule in uinaf/ffss
-  [`rules/implementation.md`](https://github.com/uinaf/ffss/blob/main/rules/implementation.md).
+- The allowed comments match the comment rule in
+  [the FFSS principles](https://github.com/altaywtf/ffss/blob/main/rules/principles.md#make-changes-reproducible).
   Change both together.
 - `SAFETY:` ownership mirrors anti-slop's
   `require-safety-comment-for-type-assertion`: a comment this rule rejects
