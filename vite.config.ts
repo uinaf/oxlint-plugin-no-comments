@@ -1,51 +1,13 @@
 import uinaf, { env, ignorePatterns } from "@uinaf/oxlint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 
-const stableShell = {
-  env: ["CI", "NODE_ENV"],
-  untrackedEnv: ["INIT_CWD", "SHLVL"],
-};
-
-const graphInputs = [
-  ".node-version",
-  "package.json",
-  "pnpm-lock.yaml",
-  "tsconfig.json",
-  "vite.config.ts",
-];
-
 export default defineConfig({
   run: {
     tasks: {
-      format: {
-        cache: {
-          ...stableShell,
-          input: [...graphInputs, ".github/**", "src/**", "test/**", "*.md", "*.json"],
-        },
-        command: "vp fmt --check",
-      },
-      lint: {
-        cache: { ...stableShell, input: [...graphInputs, "src/**", "test/**/*.ts"] },
-        command: "vp lint",
-      },
-      pack: {
-        cache: { ...stableShell, input: [...graphInputs, "src/**"], output: ["dist/**"] },
-        command: "vp pack",
-      },
-      test: {
-        cache: {
-          ...stableShell,
-          input: [...graphInputs, "dist/**", "src/**", "test/**"],
-          output: [],
-        },
-        command: "vp test run",
-        dependsOn: ["pack"],
-      },
-      ready: {
-        cache: false,
-        command: 'node -e ""',
-        dependsOn: ["format", "lint", "test"],
-      },
+      build: "vp pack",
+      check: "vp check",
+      test: { command: "vp test run", dependsOn: ["build"] },
+      ready: { command: [], dependsOn: ["check", "test"] },
     },
   },
 

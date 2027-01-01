@@ -16,8 +16,7 @@ published to npm and loaded by consumers through `jsPlugins`. The
 ## Commands
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm exec vp config --no-agent   # git hooks
+pnpm install --frozen-lockfile   # also sets up the git hook
 pnpm exec vp run verify
 ```
 
