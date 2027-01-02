@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -56,6 +56,37 @@ test("package.json declares no runtime dependencies", () => {
   );
 
   expect(Object.keys(pkg.dependencies ?? {})).toStrictEqual([]);
+});
+
+test("the npm archive ships the README banner it references", () => {
+  const temp = mkdtempSync(join(tmpdir(), "no-comments-archive-"));
+
+  onTestFinished(() => rmSync(temp, { recursive: true, force: true }));
+
+  const packed = spawnSync("npm", ["pack", "--ignore-scripts", "--pack-destination", temp], {
+    cwd: root,
+    encoding: "utf8",
+  });
+
+  expect(packed.status, packed.stderr).toBe(0);
+
+  const archive = readdirSync(temp).find((file) => file.endsWith(".tgz"));
+
+  expect(archive).toBeDefined();
+
+  const tarball = join(temp, archive ?? "");
+  const readme = spawnSync("tar", ["-xOf", tarball, "package/README.md"], { encoding: "utf8" });
+
+  expect(readme.status, readme.stderr).toBe(0);
+
+  const banner = /^!\[[^\]]*\]\(([^)]+)\)/mu.exec(readme.stdout)?.[1];
+
+  expect(banner).toBe("assets/banner.webp");
+
+  const image = spawnSync("tar", ["-xOf", tarball, `package/${banner}`]);
+
+  expect(image.status, image.stderr.toString()).toBe(0);
+  expect(image.stdout.length).toBeGreaterThan(0);
 });
 
 test.each([
