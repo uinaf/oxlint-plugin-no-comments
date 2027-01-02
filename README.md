@@ -1,4 +1,4 @@
-![oxlint-plugin-no-comments — Oxlint rule that bans code comments.](https://uinaf.dev/og/banner/oxlint-plugin-no-comments.png)
+![oxlint-plugin-no-comments — Oxlint rule that bans code comments.](assets/banner.webp)
 
 # uinaf/oxlint-plugin-no-comments
 
