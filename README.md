@@ -12,7 +12,7 @@ const id = parse(raw);
 // SAFETY: parse() checked the brand.  ✓ anti-slop requires it
 const user = id as UserId;
 
-/** Load a user by id. */              ✓ exported API docs
+/** Load a user by id. */
 export function load(id: UserId) {}
 ```
 
@@ -42,20 +42,18 @@ lint: {
 
 ## What stays
 
-| Kind            | Allowed                                                                                                                                                                                                                                                              |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tool directives | Linter, TypeScript, formatter, coverage, bundler, JSX pragma, and secret-scanner directives: `directivePatterns` and `blockDirectivePatterns` in [`src/rules/no-comments.ts`](https://github.com/uinaf/oxlint-plugin-no-comments/blob/main/src/rules/no-comments.ts) |
-| License headers | `/*! … */`, `@license`, `@preserve`, or `SPDX-*` before the first statement                                                                                                                                                                                          |
-| API docs        | The last JSDoc block before a declaration TypeScript exports, or before a public member of an exported class, interface, type, enum, or object literal. This counts implicit exports in `.d.ts` files, `declare module`, and `declare global`                        |
-| SAFETY          | A comment that starts with `SAFETY:` and text, plus the `//` lines right below it: an invariant no code or test enforces. Also any comment anti-slop's `require-safety-comment-for-type-assertion` accepts for a non-`const` type assertion                          |
+- **Shebangs and tool directives.** [`directivePatterns` and `blockDirectivePatterns`](https://github.com/uinaf/oxlint-plugin-no-comments/blob/main/src/rules/no-comments.ts) cover linters, TypeScript, formatters, coverage, bundlers, Vitest, JSX and secret scanners.
+- **License headers.** Before the first statement: `/*! … */`, `@license`, `@preserve`, `SPDX-License-Identifier:` or `SPDX-FileCopyrightText:`.
+- **API docs.** The last JSDoc block before an exported declaration or a public or protected member of an exported class, interface, type, enum or object literal. Implicit exports count in `.d.ts`, `.d.mts`, `.d.cts`, `declare module` and `declare global`.
+- **SAFETY.** Start with `SAFETY:` and describe an invariant no code or test enforces. A `//` comment can continue on consecutive `//` lines. The rule also keeps comments anti-slop's `require-safety-comment-for-type-assertion` accepts for non-`const` assertions.
 
 Everything else is reported, including `TODO`, JSX comments, and JSDoc on
 internal code.
 
-`oxlint --fix` deletes reported comments. The fix keeps tokens apart and keeps
-line breaks that automatic semicolon insertion depends on. It removes a JSX
-`{/* … */}` container as a whole, and it does nothing when the container sits
-between two runs of JSX text.
+`oxlint --fix` deletes reported comments while preserving token boundaries and
+line breaks needed for automatic semicolon insertion. It removes a JSX
+`{/* … */}` container unless it holds an allowed comment or removal would
+change rendered text. In the latter case you get a report without a fix.
 
 ## Options
 
@@ -63,8 +61,8 @@ between two runs of JSX text.
 ["error", { "allow": ["^nosemgrep(?::|$)"], "safetyMarkers": ["SAFETY"] }]
 ```
 
-- `allow`: regular expressions for extra directives. Each one is tested
-  against the comment text with leading `*` and spaces removed.
+- `allow`: regular expressions for extra directives. The rule trims comment
+  text and strips leading spaces and asterisks on each block comment line.
 - `safetyMarkers`: markers that start a kept SAFETY comment. Keep equal to
   anti-slop's `markers` option.
 
@@ -75,4 +73,4 @@ between two runs of JSX text.
 
 ## License
 
-[MIT](./LICENSE)
+[MIT](https://github.com/uinaf/oxlint-plugin-no-comments/blob/main/LICENSE)
