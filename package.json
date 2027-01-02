@@ -20,7 +20,8 @@
     "url": "git+https://github.com/uinaf/oxlint-plugin-no-comments.git"
   },
   "files": [
-    "dist"
+    "dist",
+    "assets/banner.webp"
   ],
   "type": "module",
   "exports": {
